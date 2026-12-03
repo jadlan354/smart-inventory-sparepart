@@ -497,8 +497,10 @@
                   </div>
                   <div id="wrap-mesin">
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Mesin / Unit</label>
-                    <input type="text" id="trx-mesin" placeholder="Contoh: CONV-01"
-                      class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none uppercase">
+                    <select id="trx-mesin"
+                      class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                      <option value="">-- Pilih Kode Mesin (opsional) --</option>
+                    </select>
                   </div>
                 </div>
 
@@ -531,6 +533,9 @@
               </button>
               <button onclick="exportMasterExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm">
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export Excel
+              </button>
+              <button onclick="openImportPartsModal()" class="admin-only px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Excel
               </button>
               <button onclick="openPartModal()" class="admin-only px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm">
                 <i data-lucide="plus" class="w-4 h-4"></i> Tambah Sparepart
@@ -817,11 +822,11 @@
             </div>
           </div>
 
-          <!-- Master Teknisi & Vendor (Admin Only) -->
+          <!-- Master Teknisi, Vendor & Kode Mesin (Admin Only) -->
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <h3 class="text-sm font-bold text-slate-800">Master Nama Teknisi &amp; Vendor</h3>
+                <h3 class="text-sm font-bold text-slate-800">Master Teknisi, Vendor &amp; Kode Mesin</h3>
                 <p class="text-xs text-slate-500">Daftar ini muncul otomatis sebagai dropdown di halaman Transaksi (hanya Admin yang dapat mengubah)</p>
               </div>
               <div class="flex items-center gap-2">
@@ -829,9 +834,10 @@
                   <option value="ALL">Semua</option>
                   <option value="TEKNISI">Teknisi</option>
                   <option value="VENDOR">Vendor / Supplier</option>
+                  <option value="MESIN">Kode Mesin / Unit</option>
                 </select>
                 <button onclick="openPartyModal()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Teknisi / Vendor
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Data
                 </button>
               </div>
             </div>
@@ -1112,11 +1118,11 @@
     </form>
   </div>
 
-  <!-- MODAL: TAMBAH / EDIT TEKNISI & VENDOR -->
+  <!-- MODAL: TAMBAH / EDIT TEKNISI, VENDOR & MESIN -->
   <div id="modal-party" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <form id="party-form" class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h3 id="modal-party-title" class="text-base font-bold text-slate-900">Tambah Teknisi / Vendor</h3>
+        <h3 id="modal-party-title" class="text-base font-bold text-slate-900">Tambah Teknisi / Vendor / Mesin</h3>
         <button type="button" onclick="closeModal('modal-party')" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <input type="hidden" id="party-id">
@@ -1125,21 +1131,147 @@
         <select id="party-tipe" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none">
           <option value="TEKNISI">TEKNISI (untuk Stock Out &amp; Return)</option>
           <option value="VENDOR">VENDOR / SUPPLIER (untuk Stock In)</option>
+          <option value="MESIN">KODE MESIN / UNIT (untuk Stock Out &amp; Return)</option>
         </select>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama *</label>
-        <input type="text" id="party-nama" required placeholder="Contoh: Budi Santoso / PT Bearing Nusantara" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama / Kode *</label>
+        <input type="text" id="party-nama" required placeholder="Budi Santoso / PT Bearing / CONV-01" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (opsional)</label>
-        <input type="text" id="party-ket" placeholder="Divisi / Kontak / Catatan" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none">
+        <input type="text" id="party-ket" placeholder="Divisi / Nama Mesin / Kontak" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none">
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal('modal-party')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">Batal</button>
         <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold">Simpan</button>
       </div>
     </form>
+  </div>
+
+  <!-- MODAL: IMPORT EXCEL MASTER SPAREPART (ADMIN) -->
+  <div id="modal-import-parts" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl my-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-600"></i> Import Master Sparepart dari Excel
+        </h3>
+        <button onclick="closeModal('modal-import-parts')" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-indigo-900">
+          <div class="font-bold">1. Download Template Excel terlebih dahulu</div>
+          <div class="text-[11px] text-indigo-700">Kolom wajib: <b>Part Number</b> &amp; <b>Nama</b>. Barcode boleh dikosongkan (otomatis dibuat).</div>
+        </div>
+        <button type="button" onclick="downloadImportTemplate()" class="px-3.5 py-2 bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Template (.xlsx)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">2. Pilih File Excel (.xlsx / .xls)</label>
+          <input type="file" id="import-excel-file" accept=".xlsx,.xls" onchange="handleImportFileSelected(this)"
+            class="w-full text-xs border border-slate-300 rounded-xl p-2 bg-slate-50">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Jika Part Number Sudah Ada</label>
+          <select id="import-dup-mode" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none">
+            <option value="SKIP">Lewati (Skip Duplikat)</option>
+            <option value="UPDATE">Perbarui Info (Stok tetap aman)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="import-preview-wrap" class="hidden space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-700">Preview Data (<span id="import-row-count" class="text-indigo-600">0</span> baris siap import)</span>
+          <span class="text-[11px] text-slate-400">Menampilkan maks. 10 baris pertama</span>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-52">
+          <table class="w-full text-left text-[11px]">
+            <thead class="bg-slate-50 text-slate-500 uppercase">
+              <tr>
+                <th class="px-2.5 py-2">Part No</th>
+                <th class="px-2.5 py-2">Nama</th>
+                <th class="px-2.5 py-2">Kategori</th>
+                <th class="px-2.5 py-2">Rak</th>
+                <th class="px-2.5 py-2 text-center">Stok</th>
+                <th class="px-2.5 py-2 text-right">Harga</th>
+              </tr>
+            </thead>
+            <tbody id="import-preview-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modal-import-parts')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">Batal</button>
+        <button type="button" id="btn-run-import" onclick="handleRunImportParts()" disabled class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold">
+          Mulai Import
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KARTU STOK (STOCK CARD) PER SPAREPART -->
+  <div id="modal-stock-card" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-5 space-y-4 shadow-2xl my-8">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <div id="sc-part-number" class="text-xs font-mono font-bold text-blue-600">-</div>
+          <h3 id="sc-part-name" class="text-base font-bold text-slate-900">Kartu Stok Sparepart</h3>
+          <div id="sc-part-meta" class="text-[11px] text-slate-500">-</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="printStockCard()" class="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-xs font-semibold text-slate-700 flex items-center gap-1">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak PDF
+          </button>
+          <button onclick="exportStockCardExcel()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel
+          </button>
+          <button onclick="closeModal('modal-stock-card')" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="p-3 rounded-xl bg-blue-50 border border-blue-100">
+          <div class="text-[10px] font-semibold text-blue-600 uppercase">Stok Saat Ini</div>
+          <div id="sc-kpi-stok" class="text-lg font-bold text-blue-900">0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
+          <div class="text-[10px] font-semibold text-emerald-600 uppercase">Total Masuk</div>
+          <div id="sc-kpi-in" class="text-lg font-bold text-emerald-900">+0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-red-50 border border-red-100">
+          <div class="text-[10px] font-semibold text-red-600 uppercase">Total Keluar</div>
+          <div id="sc-kpi-out" class="text-lg font-bold text-red-900">-0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-semibold text-slate-500 uppercase">Nilai Stok</div>
+          <div id="sc-kpi-val" class="text-base font-bold text-slate-900 truncate">Rp 0</div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-[50vh]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] sticky top-0">
+            <tr>
+              <th class="px-3 py-2.5">Waktu</th>
+              <th class="px-3 py-2.5">Tipe</th>
+              <th class="px-3 py-2.5 text-center">Qty</th>
+              <th class="px-3 py-2.5 text-center">Saldo</th>
+              <th class="px-3 py-2.5">Ref / Pihak / Mesin</th>
+              <th class="px-3 py-2.5">Petugas</th>
+            </tr>
+          </thead>
+          <tbody id="sc-history-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: GANTI PIN SENDIRI -->
@@ -1207,7 +1339,9 @@
     activeOpname: null, // { session, hide_system, items }
     soFilter: 'ALL',
     users: [],
-    parties: { teknisi: [], vendor: [], all: [] },
+    parties: { teknisi: [], vendor: [], mesin: [], all: [] },
+    importRowsBuffer: [],
+    activeStockCard: null,
     chartInstance: null,
     scannerInstance: null,
     scannerRunning: false,
@@ -1775,6 +1909,9 @@
           </td>
           <td class="px-3 py-2.5 text-right font-medium text-slate-700">${formatRp(p.harga_satuan)}</td>
           <td class="px-3 py-2.5 text-right whitespace-nowrap">
+            <button onclick="openStockCardModal('${p.part_id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Kartu Stok">
+              <i data-lucide="file-clock" class="w-3.5 h-3.5"></i>
+            </button>
             <button onclick="quickPrintSingleLabel('${p.part_id}')" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg" title="Cetak Label">
               <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
             </button>
@@ -1983,6 +2120,7 @@
         state.parties = {
           teknisi: res.teknisi || [],
           vendor: res.vendor || [],
+          mesin: res.mesin || [],
           all: res.all || []
         };
         populateTrxPartyDropdown();
@@ -1992,17 +2130,29 @@
 
   function populateTrxPartyDropdown() {
     const sel = document.getElementById('trx-pihak');
-    if (!sel) return;
-    const prev = sel.value;
-    const isVendor = state.trxType === 'IN';
-    const list = isVendor ? (state.parties.vendor || []) : (state.parties.teknisi || []);
-    const placeholder = isVendor ? '-- Pilih Vendor / Supplier --' : '-- Pilih Nama Teknisi --';
+    if (sel) {
+      const prev = sel.value;
+      const isVendor = state.trxType === 'IN';
+      const list = isVendor ? (state.parties.vendor || []) : (state.parties.teknisi || []);
+      const placeholder = isVendor ? '-- Pilih Vendor / Supplier --' : '-- Pilih Nama Teknisi --';
 
-    sel.innerHTML = `<option value="">${placeholder}</option>` +
-      list.map(p => `<option value="${escapeHtml(p.nama)}">${escapeHtml(p.nama)}${p.keterangan ? ' (' + escapeHtml(p.keterangan) + ')' : ''}</option>`).join('');
+      sel.innerHTML = `<option value="">${placeholder}</option>` +
+        list.map(p => `<option value="${escapeHtml(p.nama)}">${escapeHtml(p.nama)}${p.keterangan ? ' (' + escapeHtml(p.keterangan) + ')' : ''}</option>`).join('');
 
-    if (prev && list.some(p => p.nama === prev)) {
-      sel.value = prev;
+      if (prev && list.some(p => p.nama === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    const mesinSel = document.getElementById('trx-mesin');
+    if (mesinSel) {
+      const prevM = mesinSel.value;
+      const mList = state.parties.mesin || [];
+      mesinSel.innerHTML = '<option value="">-- Pilih Kode Mesin (opsional) --</option>' +
+        mList.map(m => `<option value="${escapeHtml(m.nama)}">${escapeHtml(m.nama)}${m.keterangan ? ' - ' + escapeHtml(m.keterangan) : ''}</option>`).join('');
+      if (prevM && mList.some(m => m.nama === prevM)) {
+        mesinSel.value = prevM;
+      }
     }
   }
 
@@ -2617,6 +2767,7 @@
         state.parties = {
           teknisi: partyRes.teknisi || [],
           vendor: partyRes.vendor || [],
+          mesin: partyRes.mesin || [],
           all: partyRes.all || []
         };
         renderPartiesList();
@@ -2641,11 +2792,16 @@
       box.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-slate-400">Belum ada data teknisi/vendor.</div>';
       return;
     }
+    const tipeBadge = {
+      TEKNISI: 'bg-indigo-100 text-indigo-700',
+      VENDOR: 'bg-emerald-100 text-emerald-700',
+      MESIN: 'bg-amber-100 text-amber-700'
+    };
     box.innerHTML = rows.map(p => `
       <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${p.tipe === 'TEKNISI' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'}">${p.tipe}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${tipeBadge[p.tipe] || 'bg-slate-100 text-slate-600'}">${p.tipe}</span>
             ${!p.aktif ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">NONAKTIF</span>' : ''}
           </div>
           <div class="text-xs font-bold text-slate-900 truncate mt-1">${escapeHtml(p.nama)}</div>
@@ -3252,6 +3408,209 @@
       rows);
   }
 
+  // ==================== IMPORT MASSAL EXCEL (ADMIN) ====================
+  function openImportPartsModal() {
+    state.importRowsBuffer = [];
+    document.getElementById('import-excel-file').value = '';
+    document.getElementById('import-preview-wrap').classList.add('hidden');
+    document.getElementById('btn-run-import').disabled = true;
+    openModal('modal-import-parts');
+  }
+
+  function downloadImportTemplate() {
+    const headers = ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Merk/Tipe', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Harga Satuan', 'Catatan'];
+    const sample = [
+      ['BRG-6206-2RS', '', 'Deep Groove Ball Bearing 6206-2RS', 'Bearing', 'SKF', 'RAK-A1', 'PCS', 10, 5, 75000, 'Contoh baris 1 (barcode kosong = otomatis)'],
+      ['FUS-20A-GL', '8991009990001', 'Glass Fuse 20A 250V', 'Electrical', 'Bussmann', 'RAK-C2', 'BOX', 6, 3, 40000, 'Contoh baris 2']
+    ];
+    downloadExcel('Template_Master_Sparepart.xlsx', 'Template', headers, sample);
+  }
+
+  function handleImportFileSelected(input) {
+    if (!input.files || !input.files.length) return;
+    if (typeof XLSX === 'undefined') {
+      showToast('Library Excel belum termuat. Refresh halaman.', 'error');
+      return;
+    }
+    const file = input.files[0];
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        const pick = (row, keys) => {
+          const rKeys = Object.keys(row);
+          for (let i = 0; i < keys.length; i++) {
+            const kNorm = keys[i].toLowerCase().replace(/[^a-z0-9]/g, '');
+            for (let j = 0; j < rKeys.length; j++) {
+              if (rKeys[j].toLowerCase().replace(/[^a-z0-9]/g, '') === kNorm) {
+                return row[rKeys[j]];
+              }
+            }
+          }
+          return '';
+        };
+
+        const parsed = rawRows.map(r => ({
+          part_number: String(pick(r, ['Part Number', 'part_number', 'Part No', 'SKU', 'Kode']) || '').trim(),
+          barcode: String(pick(r, ['Barcode', 'Kode Barcode']) || '').trim(),
+          nama: String(pick(r, ['Nama', 'Nama Sparepart', 'nama_part', 'Name']) || '').trim(),
+          kategori: String(pick(r, ['Kategori', 'Category']) || 'Umum').trim(),
+          merk_tipe: String(pick(r, ['Merk/Tipe', 'Merk', 'merk_tipe', 'Brand']) || '').trim(),
+          lokasi_rak: String(pick(r, ['Lokasi Rak', 'lokasi_rak', 'Rak', 'Rack', 'Lokasi']) || '-').trim(),
+          satuan: String(pick(r, ['Satuan', 'Unit', 'UoM']) || 'PCS').trim(),
+          stok: Number(pick(r, ['Stok', 'Stok Awal', 'Stock', 'Qty']) || 0),
+          min_stock: Number(pick(r, ['Min Stock', 'min_stock', 'ROP', 'Min']) || 0),
+          harga_satuan: Number(pick(r, ['Harga Satuan', 'harga_satuan', 'Harga', 'Price']) || 0),
+          catatan: String(pick(r, ['Catatan', 'Notes', 'Keterangan']) || '').trim()
+        })).filter(x => x.part_number && x.nama);
+
+        if (!parsed.length) {
+          showToast('Tidak ditemukan baris valid (pastikan kolom Part Number & Nama terisi).', 'error');
+          return;
+        }
+
+        state.importRowsBuffer = parsed;
+        document.getElementById('import-row-count').textContent = parsed.length;
+        document.getElementById('import-preview-tbody').innerHTML = parsed.slice(0, 10).map(p => `
+          <tr>
+            <td class="px-2.5 py-1.5 font-mono font-bold text-blue-600">${escapeHtml(p.part_number)}</td>
+            <td class="px-2.5 py-1.5">${escapeHtml(p.nama)}</td>
+            <td class="px-2.5 py-1.5">${escapeHtml(p.kategori)}</td>
+            <td class="px-2.5 py-1.5 font-mono">${escapeHtml(p.lokasi_rak)}</td>
+            <td class="px-2.5 py-1.5 text-center">${p.stok} ${escapeHtml(p.satuan)}</td>
+            <td class="px-2.5 py-1.5 text-right">${formatRp(p.harga_satuan)}</td>
+          </tr>`).join('');
+        document.getElementById('import-preview-wrap').classList.remove('hidden');
+        document.getElementById('btn-run-import').disabled = false;
+      } catch (err) {
+        showToast('Gagal membaca file Excel: ' + err.message, 'error');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  async function handleRunImportParts() {
+    if (!state.importRowsBuffer.length) return;
+    const mode = document.getElementById('import-dup-mode').value;
+    showLoader('Mengimport ' + state.importRowsBuffer.length + ' sparepart...');
+    try {
+      const res = await callApi('apiImportParts', state.token, state.importRowsBuffer, mode);
+      if (!res.ok) throw new Error(res.error);
+      closeModal('modal-import-parts');
+      showToast(res.message, 'success');
+      await loadPartsCache(true);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      hideLoader();
+    }
+  }
+
+  // ==================== KARTU STOK (STOCK CARD) ====================
+  async function openStockCardModal(partId) {
+    showLoader('Memuat Kartu Stok...');
+    try {
+      const res = await callApi('apiGetPartStockCard', state.token, partId);
+      if (!res.ok) throw new Error(res.error);
+      state.activeStockCard = res;
+      const p = res.part;
+      const t = res.totals;
+
+      document.getElementById('sc-part-number').textContent = p.part_number + ' • Barcode: ' + p.barcode;
+      document.getElementById('sc-part-name').textContent = p.nama;
+      document.getElementById('sc-part-meta').textContent = 'Kategori: ' + p.kategori + ' | Merk: ' + (p.merk_tipe || '-') + ' | Rak: ' + p.lokasi_rak + ' | Min Stock: ' + p.min_stock + ' ' + p.satuan;
+
+      document.getElementById('sc-kpi-stok').textContent = p.stok + ' ' + p.satuan;
+      document.getElementById('sc-kpi-in').textContent = '+' + (t.IN + t.RETURN);
+      document.getElementById('sc-kpi-out').textContent = '-' + t.OUT;
+      document.getElementById('sc-kpi-val').textContent = formatRp(p.nilai_stok);
+
+      const tipeStyles = {
+        IN: 'bg-emerald-100 text-emerald-700',
+        OUT: 'bg-red-100 text-red-700',
+        RETURN: 'bg-amber-100 text-amber-700',
+        OPNAME_ADJ: 'bg-indigo-100 text-indigo-700'
+      };
+      const tbody = document.getElementById('sc-history-tbody');
+      if (!res.history.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada riwayat mutasi untuk sparepart ini.</td></tr>';
+      } else {
+        tbody.innerHTML = res.history.map(h => {
+          const sign = h.tipe === 'OUT' ? '-' : (h.tipe === 'OPNAME_ADJ' ? (h.qty >= 0 ? '+' : '') : '+');
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2 font-mono text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(h.tanggal)}</td>
+              <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${tipeStyles[h.tipe] || 'bg-slate-100'}">${escapeHtml(h.tipe)}</span></td>
+              <td class="px-3 py-2 text-center font-bold ${h.tipe === 'OUT' || h.qty < 0 ? 'text-red-600' : 'text-emerald-600'}">${sign}${h.qty}</td>
+              <td class="px-3 py-2 text-center text-slate-500">${h.stok_sebelum} &rarr; <b class="text-slate-900">${h.stok_sesudah}</b></td>
+              <td class="px-3 py-2">
+                <div class="font-medium text-slate-800">${escapeHtml(h.pihak_terkait || '-')} ${h.kode_mesin ? '<span class="px-1.5 py-0.5 bg-slate-100 rounded font-mono text-[10px]">' + escapeHtml(h.kode_mesin) + '</span>' : ''}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(h.no_ref || '')} ${h.catatan ? '• ' + escapeHtml(h.catatan) : ''}</div>
+              </td>
+              <td class="px-3 py-2 text-slate-500">${escapeHtml(h.user_input)}</td>
+            </tr>`;
+        }).join('');
+      }
+      openModal('modal-stock-card');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      hideLoader();
+    }
+  }
+
+  function exportStockCardExcel() {
+    if (!state.activeStockCard) return;
+    const p = state.activeStockCard.part;
+    const rows = state.activeStockCard.history.map(h => [
+      h.tanggal, h.tipe, h.qty, h.stok_sebelum, h.stok_sesudah, h.no_ref, h.pihak_terkait, h.kode_mesin, h.catatan, h.user_input
+    ]);
+    downloadExcel('Kartu_Stok_' + p.part_number + '.xlsx', 'Kartu_Stok',
+      ['Tanggal', 'Tipe', 'Qty', 'Stok Sebelum', 'Stok Sesudah', 'No Ref', 'Pihak Terkait', 'Kode Mesin', 'Catatan', 'Petugas'],
+      rows);
+  }
+
+  function printStockCard() {
+    if (!state.activeStockCard) return;
+    const p = state.activeStockCard.part;
+    const logoHtml = state.companyLogo ? `<img src="${state.companyLogo}" style="height:40px;max-width:110px;object-fit:contain;margin-right:12px;">` : '';
+    const rowsHtml = state.activeStockCard.history.map((h, i) => `
+      <tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td style="font-family:monospace;">${escapeHtml(h.tanggal)}</td>
+        <td style="text-align:center;font-weight:bold;">${escapeHtml(h.tipe)}</td>
+        <td style="text-align:center;">${h.qty}</td>
+        <td style="text-align:center;">${h.stok_sebelum} &rarr; <b>${h.stok_sesudah}</b></td>
+        <td>${escapeHtml(h.no_ref || '-')} / ${escapeHtml(h.pihak_terkait || '-')} ${h.kode_mesin ? '(' + escapeHtml(h.kode_mesin) + ')' : ''}</td>
+        <td>${escapeHtml(h.catatan || '')}</td>
+      </tr>`).join('');
+
+    document.getElementById('print-area').innerHTML = `
+      <div style="font-family:Arial,sans-serif;padding:12px;">
+        <div style="display:flex;align-items:center;margin-bottom:10px;">
+          ${logoHtml}
+          <div>
+            <h2 style="margin:0;font-size:18px;">KARTU STOK SPAREPART</h2>
+            <p style="margin:3px 0 0;font-size:12px;color:#475569;">${escapeHtml(state.companyName)}</p>
+          </div>
+        </div>
+        <div style="border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:12px;">
+          <b>${escapeHtml(p.part_number)}</b> — ${escapeHtml(p.nama)}<br>
+          Barcode: ${escapeHtml(p.barcode)} | Kategori: ${escapeHtml(p.kategori)} | Rak: <b>${escapeHtml(p.lokasi_rak)}</b> | Stok Saat Ini: <b>${p.stok} ${escapeHtml(p.satuan)}</b>
+        </div>
+        <table class="print-table">
+          <thead>
+            <tr><th>No</th><th>Waktu</th><th>Tipe</th><th>Qty</th><th>Saldo</th><th>Ref / Pihak / Mesin</th><th>Catatan</th></tr>
+          </thead>
+          <tbody>${rowsHtml || '<tr><td colspan="7" style="text-align:center;">Belum ada mutasi.</td></tr>'}</tbody>
+        </table>
+      </div>`;
+    window.print();
+  }
+
   // ==================== AUTO-REFRESH (LIVE BACKGROUND SYNC) ====================
   function updateLastSyncClock() {
     const now = new Date();
@@ -3311,7 +3670,7 @@
   }
 
   function hasOpenModal_() {
-    const ids = ['modal-scanner', 'modal-part', 'modal-create-so', 'modal-so-count', 'modal-labels', 'modal-user', 'modal-party', 'modal-change-pin', 'modal-mobile-more'];
+    const ids = ['modal-scanner', 'modal-part', 'modal-create-so', 'modal-so-count', 'modal-labels', 'modal-user', 'modal-party', 'modal-import-parts', 'modal-stock-card', 'modal-change-pin', 'modal-mobile-more'];
     return ids.some(id => {
       const el = document.getElementById(id);
       return el && !el.classList.contains('hidden');
