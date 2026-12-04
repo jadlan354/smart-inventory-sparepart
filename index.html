@@ -358,6 +358,24 @@
             </div>
           </div>
 
+          <!-- Condition Summary Strip -->
+          <div class="bg-white rounded-2xl px-4 py-3 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-4 h-4 text-blue-600"></i> Kondisi Fisik Sparepart:
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="navigate('master', { kondisi: 'BAIK' })" class="px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition">
+                Baik: <b id="kpi-cond-baik">0</b>
+              </button>
+              <button onclick="navigate('master', { kondisi: 'RUSAK' })" class="px-2.5 py-1 rounded-full font-semibold bg-red-50 text-red-700 hover:bg-red-100 transition">
+                Rusak: <b id="kpi-cond-rusak">0</b>
+              </button>
+              <button onclick="navigate('master', { kondisi: 'EXPIRED' })" class="px-2.5 py-1 rounded-full font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 transition">
+                Expired: <b id="kpi-cond-expired">0</b>
+              </button>
+            </div>
+          </div>
+
           <!-- Chart + Low Stock Alerts -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="lg:col-span-2 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
@@ -544,7 +562,7 @@
           </div>
 
           <!-- Filter Bar -->
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
             <div class="relative sm:col-span-2">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input type="text" id="master-search" oninput="renderMasterTable()" placeholder="Cari part number, barcode, nama, merk..."
@@ -562,6 +580,12 @@
               <option value="LOW">Menipis (≤ Min)</option>
               <option value="OUT">Habis (0)</option>
             </select>
+            <select id="master-filter-kondisi" onchange="renderMasterTable()" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none">
+              <option value="">Semua Kondisi</option>
+              <option value="BAIK">Baik</option>
+              <option value="RUSAK">Rusak</option>
+              <option value="EXPIRED">Expired</option>
+            </select>
           </div>
 
           <!-- Table -->
@@ -578,6 +602,7 @@
                     <th class="px-3 py-3">Kategori</th>
                     <th class="px-3 py-3">Rak</th>
                     <th class="px-3 py-3 text-center">Stok / Min</th>
+                    <th class="px-3 py-3 text-center">Kondisi</th>
                     <th class="px-3 py-3 text-right">Harga</th>
                     <th class="px-3 py-3 text-right">Aksi</th>
                   </tr>
@@ -643,11 +668,12 @@
             <div id="so-scan-bar" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span class="font-semibold text-slate-700">Progres Hitung: <span id="so-progress-text" class="text-blue-600 font-bold">0 / 0</span></span>
-                <div class="flex gap-1.5">
+                <div class="flex flex-wrap gap-1.5">
                   <button onclick="setSoFilter('ALL')" data-sof="ALL" class="sof-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-900 text-white">Semua</button>
                   <button onclick="setSoFilter('PENDING')" data-sof="PENDING" class="sof-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-100 text-slate-600">Belum Dihitung</button>
                   <button onclick="setSoFilter('COUNTED')" data-sof="COUNTED" class="sof-btn px-2.5 py-1 rounded-lg font-semibold bg-slate-100 text-slate-600">Sudah Dihitung</button>
                   <button onclick="setSoFilter('VARIANCE')" data-sof="VARIANCE" id="sof-variance-btn" class="sof-btn px-2.5 py-1 rounded-lg font-semibold bg-red-50 text-red-600">Selisih ≠ 0</button>
+                  <button onclick="setSoFilter('ISSUE')" data-sof="ISSUE" class="sof-btn px-2.5 py-1 rounded-lg font-semibold bg-orange-50 text-orange-700">Rusak / Expired</button>
                 </div>
               </div>
               <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
@@ -676,6 +702,7 @@
                       <th class="px-3 py-3 text-center so-sys-col">Stok Sistem</th>
                       <th class="px-3 py-3 text-center">Qty Fisik</th>
                       <th class="px-3 py-3 text-center so-sys-col">Selisih</th>
+                      <th class="px-3 py-3 text-center">Kondisi</th>
                       <th class="px-3 py-3 text-center">Status</th>
                       <th class="px-3 py-3 text-right">Aksi</th>
                     </tr>
@@ -963,9 +990,19 @@
           <input type="number" id="part-harga" min="0" value="0" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none">
         </div>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
-        <input type="text" id="part-catatan" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kondisi Sparepart</label>
+          <select id="part-kondisi" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none">
+            <option value="BAIK">BAIK</option>
+            <option value="RUSAK">RUSAK</option>
+            <option value="EXPIRED">EXPIRED</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
+          <input type="text" id="part-catatan" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none">
+        </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal('modal-part')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">Batal</button>
@@ -1045,8 +1082,17 @@
         </div>
       </div>
       <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pengecekan Kondisi Sparepart *</label>
+        <input type="hidden" id="soc-kondisi" value="BAIK">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setSoCountCondition('BAIK')" data-cond="BAIK" class="soc-cond-btn py-2 px-2 rounded-xl border text-xs font-bold transition">BAIK</button>
+          <button type="button" onclick="setSoCountCondition('RUSAK')" data-cond="RUSAK" class="soc-cond-btn py-2 px-2 rounded-xl border text-xs font-bold transition">RUSAK</button>
+          <button type="button" onclick="setSoCountCondition('EXPIRED')" data-cond="EXPIRED" class="soc-cond-btn py-2 px-2 rounded-xl border text-xs font-bold transition">EXPIRED</button>
+        </div>
+      </div>
+      <div>
         <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (opsional)</label>
-        <input type="text" id="soc-catatan" placeholder="Misal: 1 pcs kemasan rusak" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none">
+        <input type="text" id="soc-catatan" placeholder="Misal: 1 pcs kemasan rusak / kadaluarsa" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none">
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal('modal-so-count')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">Batal</button>
@@ -1446,6 +1492,22 @@
     return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
   }
 
+  function normalizeCondClient_(val) {
+    const c = String(val || 'BAIK').trim().toUpperCase();
+    return (c === 'RUSAK' || c === 'EXPIRED' || c === 'BAIK') ? c : 'BAIK';
+  }
+
+  function renderConditionBadge(val) {
+    const c = normalizeCondClient_(val);
+    if (c === 'RUSAK') {
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">RUSAK</span>';
+    }
+    if (c === 'EXPIRED') {
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700">EXPIRED</span>';
+    }
+    return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">BAIK</span>';
+  }
+
   function openModal(id) {
     document.getElementById(id).classList.remove('hidden');
     lucide.createIcons();
@@ -1642,8 +1704,11 @@
     if (view === 'dashboard') {
       loadDashboard();
     } else if (view === 'master') {
-      if (opts && opts.stock_status) {
+      if (opts && opts.stock_status !== undefined) {
         document.getElementById('master-filter-status').value = opts.stock_status;
+      }
+      if (opts && opts.kondisi !== undefined) {
+        document.getElementById('master-filter-kondisi').value = opts.kondisi;
       }
       loadPartsCache(true);
     } else if (view === 'transaction') {
@@ -1680,6 +1745,11 @@
       document.getElementById('kpi-critical').textContent = k.critical_total;
       document.getElementById('kpi-critical-sub').textContent = k.out_of_stock_count + ' habis, ' + k.low_stock_count + ' menipis';
       document.getElementById('kpi-opname').textContent = k.active_opname_count;
+
+      const cs = k.condition_summary || { BAIK: 0, RUSAK: 0, EXPIRED: 0 };
+      document.getElementById('kpi-cond-baik').textContent = cs.BAIK || 0;
+      document.getElementById('kpi-cond-rusak').textContent = cs.RUSAK || 0;
+      document.getElementById('kpi-cond-expired').textContent = cs.EXPIRED || 0;
 
       document.getElementById('cnt-fast').textContent = res.movement_summary.FAST;
       document.getElementById('cnt-slow').textContent = res.movement_summary.SLOW;
@@ -1853,10 +1923,12 @@
     const cat = document.getElementById('master-filter-cat').value;
     const rack = document.getElementById('master-filter-rack').value;
     const st = document.getElementById('master-filter-status').value;
+    const cond = document.getElementById('master-filter-kondisi').value;
 
     return state.parts.filter(p => {
       if (cat && p.kategori !== cat) return false;
       if (rack && p.lokasi_rak !== rack) return false;
+      if (cond && normalizeCondClient_(p.kondisi) !== cond) return false;
       if (st === 'OUT' && p.stok > 0) return false;
       if (st === 'LOW' && !(p.stok > 0 && p.stok <= p.min_stock)) return false;
       if (st === 'CRITICAL' && p.stok > p.min_stock) return false;
@@ -1874,7 +1946,7 @@
     const isAdmin = state.user && state.user.role === 'ADMIN';
 
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400">Tidak ada sparepart yang cocok.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">Tidak ada sparepart yang cocok.</td></tr>';
       return;
     }
 
@@ -1907,6 +1979,7 @@
             <span class="px-2 py-0.5 rounded-full font-bold ${stockClass}">${p.stok} ${escapeHtml(p.satuan)}</span>
             <div class="text-[10px] text-slate-400 mt-0.5">Min: ${p.min_stock}</div>
           </td>
+          <td class="px-3 py-2.5 text-center">${renderConditionBadge(p.kondisi)}</td>
           <td class="px-3 py-2.5 text-right font-medium text-slate-700">${formatRp(p.harga_satuan)}</td>
           <td class="px-3 py-2.5 text-right whitespace-nowrap">
             <button onclick="openStockCardModal('${p.part_id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Kartu Stok">
@@ -1944,10 +2017,12 @@
       document.getElementById('part-stok').value = p.stok;
       document.getElementById('part-min').value = p.min_stock;
       document.getElementById('part-harga').value = p.harga_satuan;
+      document.getElementById('part-kondisi').value = normalizeCondClient_(p.kondisi);
       document.getElementById('part-catatan').value = p.catatan || '';
       document.getElementById('wrap-part-stok').classList.add('hidden');
     } else {
       document.getElementById('modal-part-title').textContent = 'Tambah Sparepart Baru';
+      document.getElementById('part-kondisi').value = 'BAIK';
     }
     openModal('modal-part');
   }
@@ -1966,6 +2041,7 @@
       stok: Number(document.getElementById('part-stok').value || 0),
       min_stock: Number(document.getElementById('part-min').value || 0),
       harga_satuan: Number(document.getElementById('part-harga').value || 0),
+      kondisi: document.getElementById('part-kondisi').value || 'BAIK',
       catatan: document.getElementById('part-catatan').value.trim()
     };
 
@@ -2356,6 +2432,7 @@
               <div class="h-full bg-blue-600" style="width:${pct}%"></div>
             </div>
             ${varInfo}
+            ${s.issue_items > 0 ? `<div class="text-[11px] font-semibold text-orange-600">Temuan Rusak/Expired: ${s.issue_items} item</div>` : ''}
           </div>
         </div>`;
     }).join('');
@@ -2476,10 +2553,14 @@
     if (state.soFilter === 'PENDING') items = items.filter(i => i.status_hitung !== 'COUNTED');
     else if (state.soFilter === 'COUNTED') items = items.filter(i => i.status_hitung === 'COUNTED');
     else if (state.soFilter === 'VARIANCE') items = items.filter(i => i.status_hitung === 'COUNTED' && i.selisih !== 0);
+    else if (state.soFilter === 'ISSUE') items = items.filter(i => {
+      const k = normalizeCondClient_(i.kondisi);
+      return k === 'RUSAK' || k === 'EXPIRED';
+    });
 
     const tbody = document.getElementById('so-items-tbody');
     if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-slate-400">Tidak ada item pada filter ini.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400">Tidak ada item pada filter ini.</td></tr>';
       return;
     }
 
@@ -2493,6 +2574,7 @@
       const stPill = countedFlag
         ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">SELESAI</span>'
         : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">BELUM</span>';
+      const condBadge = countedFlag ? renderConditionBadge(it.kondisi) : '<span class="text-slate-300">-</span>';
       const actionBtn = isOpen
         ? `<button onclick="openSoCountModal('${it.part_id}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold">Hitung</button>`
         : '<span class="text-[10px] text-slate-400">Terkunci</span>';
@@ -2508,6 +2590,7 @@
           <td class="px-3 py-2.5 text-center font-semibold so-sys-col ${data.hide_system ? 'hidden' : ''}">${it.stok_sistem !== null ? it.stok_sistem : '-'}</td>
           <td class="px-3 py-2.5 text-center font-bold text-slate-900">${countedFlag ? it.qty_fisik : '-'}</td>
           <td class="px-3 py-2.5 text-center so-sys-col ${data.hide_system ? 'hidden' : ''}">${selHtml}</td>
+          <td class="px-3 py-2.5 text-center">${condBadge}</td>
           <td class="px-3 py-2.5 text-center">${stPill}</td>
           <td class="px-3 py-2.5 text-right">${actionBtn}</td>
         </tr>`;
@@ -2535,6 +2618,25 @@
     openSoCountModal(item.part_id);
   }
 
+  function setSoCountCondition(cond) {
+    const val = normalizeCondClient_(cond);
+    document.getElementById('soc-kondisi').value = val;
+    const styleMap = {
+      BAIK: 'bg-emerald-600 text-white border-emerald-600 shadow-sm',
+      RUSAK: 'bg-red-600 text-white border-red-600 shadow-sm',
+      EXPIRED: 'bg-orange-500 text-white border-orange-500 shadow-sm'
+    };
+    const idleMap = {
+      BAIK: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+      RUSAK: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100',
+      EXPIRED: 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100'
+    };
+    document.querySelectorAll('.soc-cond-btn').forEach(btn => {
+      const c = btn.getAttribute('data-cond');
+      btn.className = 'soc-cond-btn py-2 px-2 rounded-xl border text-xs font-bold transition ' + (c === val ? styleMap[c] : idleMap[c]);
+    });
+  }
+
   function openSoCountModal(partId) {
     const item = state.activeOpname.items.find(i => i.part_id === partId);
     if (!item) return;
@@ -2548,6 +2650,7 @@
     document.getElementById('soc-mode').value = 'SET';
     document.getElementById('soc-qty').value = item.status_hitung === 'COUNTED' ? item.qty_fisik : '';
     document.getElementById('soc-catatan').value = item.catatan || '';
+    setSoCountCondition(item.kondisi || 'BAIK');
     openModal('modal-so-count');
     setTimeout(() => document.getElementById('soc-qty').focus(), 100);
   }
@@ -2559,6 +2662,7 @@
       part_id: document.getElementById('soc-part-id').value,
       qty_fisik: Number(document.getElementById('soc-qty').value),
       mode: document.getElementById('soc-mode').value,
+      kondisi: document.getElementById('soc-kondisi').value || 'BAIK',
       catatan: document.getElementById('soc-catatan').value.trim()
     };
     showLoader('Menyimpan hitungan...');
@@ -2634,6 +2738,7 @@
     let totalVarVal = 0;
     const rowsHtml = items.map((it, idx) => {
       if (!hideSys && it.nilai_selisih) totalVarVal += Number(it.nilai_selisih);
+      const condPrint = it.status_hitung === 'COUNTED' ? normalizeCondClient_(it.kondisi) : '-';
       return `<tr>
         <td style="text-align:center;">${idx + 1}</td>
         <td>${escapeHtml(it.lokasi_rak)}</td>
@@ -2642,6 +2747,7 @@
         <td style="text-align:center;">${hideSys ? '-' : it.stok_sistem}</td>
         <td style="text-align:center;font-weight:bold;">${it.qty_fisik !== null ? it.qty_fisik : '-'}</td>
         <td style="text-align:center;">${hideSys ? '-' : (it.selisih !== null ? it.selisih : '-')}</td>
+        <td style="text-align:center;font-weight:bold;">${condPrint}</td>
         <td style="text-align:right;">${hideSys ? '-' : formatRp(it.nilai_selisih || 0)}</td>
         <td>${escapeHtml(it.catatan || '')}</td>
       </tr>`;
@@ -2667,7 +2773,7 @@
           <thead>
             <tr>
               <th>No</th><th>Rak</th><th>Part No</th><th>Nama Sparepart</th>
-              <th>Sistem</th><th>Fisik</th><th>Selisih</th><th>Nilai Selisih</th><th>Catatan</th>
+              <th>Sistem</th><th>Fisik</th><th>Selisih</th><th>Kondisi</th><th>Nilai Selisih</th><th>Catatan</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -3358,10 +3464,10 @@
   function exportMasterExcel() {
     const rows = getFilteredMasterParts().map(p => [
       p.part_number, p.barcode, p.nama, p.kategori, p.merk_tipe, p.lokasi_rak,
-      p.satuan, p.stok, p.min_stock, p.harga_satuan, p.nilai_stok, p.catatan
+      p.satuan, p.stok, p.min_stock, normalizeCondClient_(p.kondisi), p.harga_satuan, p.nilai_stok, p.catatan
     ]);
     downloadExcel('Master_Sparepart.xlsx', 'Master_Sparepart',
-      ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Merk/Tipe', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Harga Satuan', 'Nilai Stok', 'Catatan'],
+      ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Merk/Tipe', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Kondisi', 'Harga Satuan', 'Nilai Stok', 'Catatan'],
       rows);
   }
 
@@ -3401,10 +3507,11 @@
       it.qty_fisik !== null ? it.qty_fisik : '',
       hideSys ? '' : (it.selisih !== null ? it.selisih : ''),
       hideSys ? '' : (it.nilai_selisih !== null ? it.nilai_selisih : ''),
+      it.status_hitung === 'COUNTED' ? normalizeCondClient_(it.kondisi) : '',
       it.status_hitung, it.dihitung_oleh, it.waktu_hitung, it.catatan
     ]);
     downloadExcel('Stock_Opname_' + state.activeOpname.session.so_id + '.xlsx', 'Stock_Opname',
-      ['Lokasi Rak', 'Part Number', 'Barcode', 'Nama Part', 'Satuan', 'Stok Sistem', 'Qty Fisik', 'Selisih', 'Nilai Selisih', 'Status', 'Dihitung Oleh', 'Waktu', 'Catatan'],
+      ['Lokasi Rak', 'Part Number', 'Barcode', 'Nama Part', 'Satuan', 'Stok Sistem', 'Qty Fisik', 'Selisih', 'Nilai Selisih', 'Kondisi', 'Status', 'Dihitung Oleh', 'Waktu', 'Catatan'],
       rows);
   }
 
@@ -3418,10 +3525,10 @@
   }
 
   function downloadImportTemplate() {
-    const headers = ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Merk/Tipe', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Harga Satuan', 'Catatan'];
+    const headers = ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Merk/Tipe', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Kondisi', 'Harga Satuan', 'Catatan'];
     const sample = [
-      ['BRG-6206-2RS', '', 'Deep Groove Ball Bearing 6206-2RS', 'Bearing', 'SKF', 'RAK-A1', 'PCS', 10, 5, 75000, 'Contoh baris 1 (barcode kosong = otomatis)'],
-      ['FUS-20A-GL', '8991009990001', 'Glass Fuse 20A 250V', 'Electrical', 'Bussmann', 'RAK-C2', 'BOX', 6, 3, 40000, 'Contoh baris 2']
+      ['BRG-6206-2RS', '', 'Deep Groove Ball Bearing 6206-2RS', 'Bearing', 'SKF', 'RAK-A1', 'PCS', 10, 5, 'BAIK', 75000, 'Contoh baris 1 (barcode kosong = otomatis)'],
+      ['FUS-20A-GL', '8991009990001', 'Glass Fuse 20A 250V', 'Electrical', 'Bussmann', 'RAK-C2', 'BOX', 6, 3, 'BAIK', 40000, 'Contoh baris 2 (Kondisi: BAIK/RUSAK/EXPIRED)']
     ];
     downloadExcel('Template_Master_Sparepart.xlsx', 'Template', headers, sample);
   }
@@ -3463,6 +3570,7 @@
           satuan: String(pick(r, ['Satuan', 'Unit', 'UoM']) || 'PCS').trim(),
           stok: Number(pick(r, ['Stok', 'Stok Awal', 'Stock', 'Qty']) || 0),
           min_stock: Number(pick(r, ['Min Stock', 'min_stock', 'ROP', 'Min']) || 0),
+          kondisi: normalizeCondClient_(pick(r, ['Kondisi', 'Condition', 'Status Kondisi']) || 'BAIK'),
           harga_satuan: Number(pick(r, ['Harga Satuan', 'harga_satuan', 'Harga', 'Price']) || 0),
           catatan: String(pick(r, ['Catatan', 'Notes', 'Keterangan']) || '').trim()
         })).filter(x => x.part_number && x.nama);
@@ -3520,7 +3628,7 @@
       const t = res.totals;
 
       document.getElementById('sc-part-number').textContent = p.part_number + ' • Barcode: ' + p.barcode;
-      document.getElementById('sc-part-name').textContent = p.nama;
+      document.getElementById('sc-part-name').innerHTML = escapeHtml(p.nama) + ' ' + renderConditionBadge(p.kondisi);
       document.getElementById('sc-part-meta').textContent = 'Kategori: ' + p.kategori + ' | Merk: ' + (p.merk_tipe || '-') + ' | Rak: ' + p.lokasi_rak + ' | Min Stock: ' + p.min_stock + ' ' + p.satuan;
 
       document.getElementById('sc-kpi-stok').textContent = p.stok + ' ' + p.satuan;
@@ -3599,7 +3707,7 @@
         </div>
         <div style="border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:12px;">
           <b>${escapeHtml(p.part_number)}</b> — ${escapeHtml(p.nama)}<br>
-          Barcode: ${escapeHtml(p.barcode)} | Kategori: ${escapeHtml(p.kategori)} | Rak: <b>${escapeHtml(p.lokasi_rak)}</b> | Stok Saat Ini: <b>${p.stok} ${escapeHtml(p.satuan)}</b>
+          Barcode: ${escapeHtml(p.barcode)} | Kategori: ${escapeHtml(p.kategori)} | Rak: <b>${escapeHtml(p.lokasi_rak)}</b> | Kondisi: <b>${normalizeCondClient_(p.kondisi)}</b> | Stok Saat Ini: <b>${p.stok} ${escapeHtml(p.satuan)}</b>
         </div>
         <table class="print-table">
           <thead>
