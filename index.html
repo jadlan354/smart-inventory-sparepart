@@ -605,7 +605,7 @@
                     <th class="px-3 py-3">Rak</th>
                     <th class="px-3 py-3 text-center">Stok / Min</th>
                     <th class="px-3 py-3 text-center">Kondisi</th>
-                    <th class="px-3 py-3 text-center">Umur</th>
+                    <th class="px-3 py-3 text-center">Umur (Hari)</th>
                     <th class="px-3 py-3 text-right">Harga</th>
                     <th class="px-3 py-3 text-right">Aksi</th>
                   </tr>
@@ -1003,8 +1003,11 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Umur Sparepart (Input Manual)</label>
-          <input type="text" id="part-umur" placeholder="Misal: 12 Bulan, 180 Hari, 2 Tahun" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Umur Sparepart (Hari)</label>
+          <div class="relative">
+            <input type="number" id="part-umur" min="0" step="1" placeholder="Misal: 180, 365" class="w-full pl-3 pr-12 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">Hari</span>
+          </div>
         </div>
       </div>
       <div>
@@ -1515,6 +1518,22 @@
     return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">BAIK</span>';
   }
 
+  function formatUmurHari(val) {
+    if (val === null || val === undefined || String(val).trim() === '') return '-';
+    const s = String(val).trim();
+    if (/^\d+$/.test(s)) return s + ' Hari';
+    return s;
+  }
+
+  function parseUmurInput_(val) {
+    if (val === null || val === undefined) return '';
+    const s = String(val).trim();
+    if (!s) return '';
+    if (/^\d+$/.test(s)) return s;
+    const m = s.match(/\d+/);
+    return m ? m[0] : '';
+  }
+
   function openModal(id) {
     document.getElementById(id).classList.remove('hidden');
     lucide.createIcons();
@@ -1988,7 +2007,7 @@
             <div class="text-[10px] text-slate-400 mt-0.5">Min: ${p.min_stock}</div>
           </td>
           <td class="px-3 py-2.5 text-center">${renderConditionBadge(p.kondisi)}</td>
-          <td class="px-3 py-2.5 text-center text-slate-600 whitespace-nowrap">${escapeHtml(p.umur_sparepart || '-')}</td>
+          <td class="px-3 py-2.5 text-center text-slate-600 whitespace-nowrap font-medium">${escapeHtml(formatUmurHari(p.umur_sparepart))}</td>
           <td class="px-3 py-2.5 text-right font-medium text-slate-700">${formatRp(p.harga_satuan)}</td>
           <td class="px-3 py-2.5 text-right whitespace-nowrap">
             <button onclick="openStockCardModal('${p.part_id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Kartu Stok">
@@ -2027,7 +2046,7 @@
       document.getElementById('part-min').value = p.min_stock;
       document.getElementById('part-harga').value = p.harga_satuan;
       document.getElementById('part-kondisi').value = normalizeCondClient_(p.kondisi);
-      document.getElementById('part-umur').value = p.umur_sparepart || '';
+      document.getElementById('part-umur').value = parseUmurInput_(p.umur_sparepart);
       document.getElementById('part-catatan').value = p.catatan || '';
       document.getElementById('wrap-part-stok').classList.add('hidden');
     } else {
@@ -2053,7 +2072,7 @@
       min_stock: Number(document.getElementById('part-min').value || 0),
       harga_satuan: Number(document.getElementById('part-harga').value || 0),
       kondisi: document.getElementById('part-kondisi').value || 'BAIK',
-      umur_sparepart: document.getElementById('part-umur').value.trim(),
+      umur_sparepart: document.getElementById('part-umur').value !== '' ? Number(document.getElementById('part-umur').value) : '',
       catatan: document.getElementById('part-catatan').value.trim()
     };
 
@@ -2656,7 +2675,7 @@
     document.getElementById('soc-part-number').textContent = item.part_number + ' • Rak ' + item.lokasi_rak;
     document.getElementById('soc-part-name').textContent = item.nama_part;
     const sysInfo = state.activeOpname.hide_system ? 'Mode Blind Count aktif' : ('Stok Sistem: ' + item.stok_sistem + ' ' + item.satuan);
-    const umurInfo = item.umur_sparepart ? (' | Umur: ' + item.umur_sparepart) : '';
+    const umurInfo = (item.umur_sparepart !== '' && item.umur_sparepart !== undefined) ? (' | Umur: ' + formatUmurHari(item.umur_sparepart)) : '';
     const prevInfo = item.status_hitung === 'COUNTED' ? (' | Hitungan terakhir: ' + item.qty_fisik) : '';
     document.getElementById('soc-part-meta').textContent = sysInfo + umurInfo + prevInfo;
 
@@ -3477,10 +3496,10 @@
   function exportMasterExcel() {
     const rows = getFilteredMasterParts().map(p => [
       p.part_number, p.barcode, p.nama, p.kategori, p.merk_tipe, p.lokasi_rak,
-      p.satuan, p.stok, p.min_stock, normalizeCondClient_(p.kondisi), p.umur_sparepart || '', p.harga_satuan, p.nilai_stok, p.catatan
+      p.satuan, p.stok, p.min_stock, normalizeCondClient_(p.kondisi), p.umur_sparepart !== '' ? p.umur_sparepart : '', p.harga_satuan, p.nilai_stok, p.catatan
     ]);
     downloadExcel('Master_Sparepart.xlsx', 'Master_Sparepart',
-      ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Model', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Kondisi', 'Umur Sparepart', 'Harga Satuan', 'Nilai Stok', 'Catatan'],
+      ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Model', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Kondisi', 'Umur (Hari)', 'Harga Satuan', 'Nilai Stok', 'Catatan'],
       rows);
   }
 
@@ -3538,10 +3557,10 @@
   }
 
   function downloadImportTemplate() {
-    const headers = ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Model', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Kondisi', 'Umur Sparepart', 'Harga Satuan', 'Catatan'];
+    const headers = ['Part Number', 'Barcode', 'Nama', 'Kategori', 'Model', 'Lokasi Rak', 'Satuan', 'Stok', 'Min Stock', 'Kondisi', 'Umur (Hari)', 'Harga Satuan', 'Catatan'];
     const sample = [
-      ['BRG-6206-2RS', '', 'Deep Groove Ball Bearing 6206-2RS', 'Bearing', 'SKF', 'RAK-A1', 'PCS', 10, 5, 'BAIK', '36 Bulan', 75000, 'Contoh baris 1 (barcode kosong = otomatis)'],
-      ['FUS-20A-GL', '8991009990001', 'Glass Fuse 20A 250V', 'Electrical', 'Bussmann', 'RAK-C2', 'BOX', 6, 3, 'BAIK', '60 Bulan', 40000, 'Contoh baris 2 (Kondisi: BAIK/RUSAK/EXPIRED)']
+      ['BRG-6206-2RS', '', 'Deep Groove Ball Bearing 6206-2RS', 'Bearing', 'SKF', 'RAK-A1', 'PCS', 10, 5, 'BAIK', 1095, 75000, 'Contoh baris 1 (barcode kosong = otomatis)'],
+      ['FUS-20A-GL', '8991009990001', 'Glass Fuse 20A 250V', 'Electrical', 'Bussmann', 'RAK-C2', 'BOX', 6, 3, 'BAIK', 1825, 40000, 'Contoh baris 2 (Kondisi: BAIK/RUSAK/EXPIRED)']
     ];
     downloadExcel('Template_Master_Sparepart.xlsx', 'Template', headers, sample);
   }
@@ -3584,7 +3603,7 @@
           stok: Number(pick(r, ['Stok', 'Stok Awal', 'Stock', 'Qty']) || 0),
           min_stock: Number(pick(r, ['Min Stock', 'min_stock', 'ROP', 'Min']) || 0),
           kondisi: normalizeCondClient_(pick(r, ['Kondisi', 'Condition', 'Status Kondisi']) || 'BAIK'),
-          umur_sparepart: String(pick(r, ['Umur Sparepart', 'Umur', 'umur_sparepart', 'Masa Pakai', 'Shelf Life']) || '').trim(),
+          umur_sparepart: parseUmurInput_(pick(r, ['Umur (Hari)', 'Umur Sparepart', 'Umur', 'umur_sparepart', 'Masa Pakai', 'Shelf Life'])),
           harga_satuan: Number(pick(r, ['Harga Satuan', 'harga_satuan', 'Harga', 'Price']) || 0),
           catatan: String(pick(r, ['Catatan', 'Notes', 'Keterangan']) || '').trim()
         })).filter(x => x.part_number && x.nama);
@@ -3643,7 +3662,7 @@
 
       document.getElementById('sc-part-number').textContent = p.part_number + ' • Barcode: ' + p.barcode;
       document.getElementById('sc-part-name').innerHTML = escapeHtml(p.nama) + ' ' + renderConditionBadge(p.kondisi);
-      document.getElementById('sc-part-meta').textContent = 'Kategori: ' + p.kategori + ' | Merk: ' + (p.merk_tipe || '-') + ' | Rak: ' + p.lokasi_rak + ' | Min Stock: ' + p.min_stock + ' ' + p.satuan + (p.umur_sparepart ? ' | Umur: ' + p.umur_sparepart : '');
+      document.getElementById('sc-part-meta').textContent = 'Kategori: ' + p.kategori + ' | Merk: ' + (p.merk_tipe || '-') + ' | Rak: ' + p.lokasi_rak + ' | Min Stock: ' + p.min_stock + ' ' + p.satuan + (p.umur_sparepart !== '' ? ' | Umur: ' + formatUmurHari(p.umur_sparepart) : '');
 
       document.getElementById('sc-kpi-stok').textContent = p.stok + ' ' + p.satuan;
       document.getElementById('sc-kpi-in').textContent = '+' + (t.IN + t.RETURN);
@@ -3721,7 +3740,7 @@
         </div>
         <div style="border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:12px;">
           <b>${escapeHtml(p.part_number)}</b> — ${escapeHtml(p.nama)}<br>
-          Barcode: ${escapeHtml(p.barcode)} | Kategori: ${escapeHtml(p.kategori)} | Rak: <b>${escapeHtml(p.lokasi_rak)}</b> | Kondisi: <b>${normalizeCondClient_(p.kondisi)}</b>${p.umur_sparepart ? ' | Umur: <b>' + escapeHtml(p.umur_sparepart) + '</b>' : ''} | Stok Saat Ini: <b>${p.stok} ${escapeHtml(p.satuan)}</b>
+          Barcode: ${escapeHtml(p.barcode)} | Kategori: ${escapeHtml(p.kategori)} | Rak: <b>${escapeHtml(p.lokasi_rak)}</b> | Kondisi: <b>${normalizeCondClient_(p.kondisi)}</b>${p.umur_sparepart !== '' ? ' | Umur: <b>' + escapeHtml(formatUmurHari(p.umur_sparepart)) + '</b>' : ''} | Stok Saat Ini: <b>${p.stok} ${escapeHtml(p.satuan)}</b>
         </div>
         <table class="print-table">
           <thead>
