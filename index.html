@@ -406,7 +406,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h3 class="text-sm font-bold text-slate-800">Analitik Pergerakan (90 Hari) &amp; Saran Reorder</h3>
-                <p class="text-xs text-slate-500">Klasifikasi otomatis Fast-Moving, Slow-Moving, dan Dead Stock</p>
+                <p id="analytics-subtitle" class="text-xs text-slate-500">Klasifikasi otomatis Fast-Moving, Slow-Moving, dan Dead Stock</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button onclick="filterAnalytics('ALL')" data-af="ALL" class="af-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Semua</button>
@@ -823,7 +823,7 @@
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Dead Stock (Hari)</label>
-                  <input type="number" id="set-dead-days" min="7" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none">
+                  <input type="number" id="set-dead-days" min="1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Min. Trx Fast-Moving (90h)</label>
@@ -1781,6 +1781,12 @@
       document.getElementById('cnt-slow').textContent = res.movement_summary.SLOW;
       document.getElementById('cnt-dead').textContent = res.movement_summary.DEAD;
 
+      const cfg = res.analytics_config || {};
+      const subEl = document.getElementById('analytics-subtitle');
+      if (subEl && cfg.dead_stock_days) {
+        subEl.textContent = 'Fast: ≥ ' + (cfg.fast_moving_threshold || 5) + 'x keluar/90h • Dead Stock: stok > 0 & ≥ ' + cfg.dead_stock_days + ' hari tanpa keluar / umur ≥ ' + cfg.dead_stock_days + ' hari';
+      }
+
       renderChart(res.chart);
       renderLowStockList(res.low_stock_items);
       renderAnalyticsTable();
@@ -1886,6 +1892,9 @@
       const po = r.suggested_reorder > 0
         ? '<span class="font-bold text-blue-600">+' + r.suggested_reorder + '</span>'
         : '<span class="text-slate-300">-</span>';
+      const subOut = r.last_out_date && r.last_out_date !== '-'
+        ? ('Terakhir: ' + r.last_out_date)
+        : ('Belum keluar • Umur: ' + (r.umur_hari || 0) + 'h');
       return `
         <tr class="hover:bg-slate-50">
           <td class="px-3 py-2.5">
@@ -1894,7 +1903,10 @@
           </td>
           <td class="px-3 py-2.5 font-mono text-slate-600">${escapeHtml(r.lokasi_rak)}</td>
           <td class="px-3 py-2.5 text-center font-semibold ${r.stok <= r.min_stock ? 'text-red-600' : 'text-slate-800'}">${r.stok} / ${r.min_stock}</td>
-          <td class="px-3 py-2.5 text-center">${r.out_qty_90d} (${r.out_freq_90d}x)</td>
+          <td class="px-3 py-2.5 text-center">
+            <div>${r.out_qty_90d} (${r.out_freq_90d}x)</div>
+            <div class="text-[10px] text-slate-400">${escapeHtml(subOut)}</div>
+          </td>
           <td class="px-3 py-2.5 text-center text-slate-600">${est}</td>
           <td class="px-3 py-2.5 text-center">${clsBadge}</td>
           <td class="px-3 py-2.5 text-center">${po}</td>
@@ -3124,6 +3136,7 @@
       document.getElementById('sidebar-company-name').textContent = state.companyName;
       document.getElementById('login-company-name').textContent = state.companyName;
       applyBrandLogoUI(state.companyLogo);
+      state.dashboard = null;
       showToast(res.message, 'success');
     } catch (err) {
       showToast(err.message, 'error');
