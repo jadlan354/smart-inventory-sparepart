@@ -20,6 +20,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- SheetJS (Native Excel .xlsx Export) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Tesseract.js (OCR Scan No. SO di Browser) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
   :root {
     --brand-primary: #2563eb;
@@ -469,18 +471,23 @@
                     <i data-lucide="camera" class="w-4 h-4"></i><span>Kamera</span>
                   </button>
                 </div>
-                <!-- Quick Search Dropdown -->
-                <div class="relative">
-                  <input type="text" id="trx-part-search" oninput="renderTrxSearchSuggestions()" placeholder="Atau cari berdasarkan nama sparepart..."
-                    class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
-                  <div id="trx-search-results" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-56 overflow-y-auto z-20"></div>
+                <!-- Quick Search Dropdown + Multi-Pick -->
+                <div class="flex gap-2">
+                  <div class="relative flex-1">
+                    <input type="text" id="trx-part-search" oninput="renderTrxSearchSuggestions()" placeholder="Atau cari berdasarkan nama sparepart..."
+                      class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                    <div id="trx-search-results" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-56 overflow-y-auto z-20"></div>
+                  </div>
+                  <button type="button" onclick="openMultiPickPartsModal()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="list-plus" class="w-4 h-4"></i><span>Pilih Banyak</span>
+                  </button>
                 </div>
               </div>
 
               <!-- Cart / Daftar Item Transaksi -->
               <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
                 <div class="flex items-center justify-between mb-3">
-                  <h3 class="text-sm font-bold text-slate-800">Daftar Item Transaksi (<span id="trx-cart-count">0</span>)</h3>
+                  <h3 class="text-sm font-bold text-slate-800">Daftar Item Transaksi (<span id="trx-cart-count">0</span> jenis • <span id="trx-cart-units">0</span> unit)</h3>
                   <button onclick="clearTrxCart()" class="text-xs text-red-500 hover:underline">Kosongkan</button>
                 </div>
                 <div id="trx-cart-list" class="space-y-2.5">
@@ -509,9 +516,15 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label id="lbl-noref" class="block text-xs font-semibold text-slate-600 mb-1">No. Work Order (WO)</label>
-                    <input type="text" id="trx-noref" placeholder="Contoh: WO-2026-088"
-                      class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                    <label id="lbl-noref" class="block text-xs font-semibold text-slate-600 mb-1">No. Sales Order (SO)</label>
+                    <div class="flex gap-1.5">
+                      <input type="text" id="trx-noref" placeholder="Contoh: SO-2026-088"
+                        class="flex-1 min-w-0 px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none uppercase">
+                      <button type="button" id="btn-ocr-so" onclick="openOcrSoModal()" title="Scan OCR No. SO dari Kamera/Foto"
+                        class="px-3 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 shadow-sm">
+                        <i data-lucide="scan-text" class="w-4 h-4"></i><span>OCR</span>
+                      </button>
+                    </div>
                   </div>
                   <div id="wrap-mesin">
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Mesin / Unit</label>
@@ -730,7 +743,7 @@
           </div>
 
           <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-            <input type="text" id="hist-search" placeholder="Cari part, WO/PO, teknisi, mesin..."
+            <input type="text" id="hist-search" placeholder="Cari part, SO/PO, teknisi, mesin..."
               class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
             <select id="hist-tipe" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none">
               <option value="">Semua Tipe</option>
@@ -923,12 +936,16 @@
         </div>
       </div>
       <div id="qr-reader" class="min-h-[240px] rounded-xl overflow-hidden bg-slate-900"></div>
+      <label id="wrap-multi-scan" class="hidden flex items-center justify-between px-3 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs cursor-pointer">
+        <span class="font-semibold text-blue-900">Mode Multi-Scan (scan banyak sparepart sekaligus)</span>
+        <input type="checkbox" id="chk-multi-scan" checked onchange="state.scannerMultiMode = this.checked" class="rounded w-4 h-4 text-blue-600">
+      </label>
       <div class="flex items-center justify-between gap-2 pt-1">
         <label class="flex-1 text-center py-2 px-3 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer">
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleScanImageFile(this)">
           Atau Ambil Foto Barcode
         </label>
-        <button onclick="closeScannerModal()" class="py-2 px-4 bg-slate-800 text-white rounded-xl text-xs font-semibold">Tutup</button>
+        <button onclick="closeScannerModal()" class="py-2 px-4 bg-slate-800 text-white rounded-xl text-xs font-semibold">Selesai / Tutup</button>
       </div>
       <p id="scanner-status-msg" class="text-[11px] text-slate-500 text-center">Arahkan kamera ke barcode / QR Code (otomatis terbaca tanpa jepret).</p>
     </div>
@@ -1330,6 +1347,106 @@
     </div>
   </div>
 
+  <!-- MODAL: PILIH BANYAK SPAREPART SEKALIGUS (MULTI-ITEM TRANSAKSI) -->
+  <div id="modal-multi-pick" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-3.5 shadow-2xl my-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="list-plus" class="w-5 h-5 text-blue-600"></i> Pilih Banyak Jenis Sparepart
+          </h3>
+          <p class="text-[11px] text-slate-500">Centang beberapa sparepart sekaligus untuk dimasukkan ke 1 transaksi</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-multi-pick')" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="mp-search" oninput="renderMultiPickList()" placeholder="Cari nama, part number, rak..."
+          class="flex-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+        <select id="mp-cat" onchange="renderMultiPickList()" class="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white outline-none">
+          <option value="">Semua Kategori</option>
+        </select>
+      </div>
+      <div id="mp-list" class="max-h-[50vh] overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100"></div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <span class="text-xs font-semibold text-slate-600">Dipilih: <b id="mp-selected-cnt" class="text-blue-600">0</b> jenis sparepart</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modal-multi-pick')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">Batal</button>
+          <button type="button" onclick="applyMultiPickParts()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold">Tambahkan ke Transaksi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SCAN OCR NO. SO -->
+  <div id="modal-ocr-so" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-2xl my-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="scan-text" class="w-5 h-5 text-indigo-600"></i> Scan OCR No. SO
+        </h3>
+        <button type="button" onclick="closeOcrSoModal()" class="p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Live Camera Preview (aktif di GitHub Pages / HTTPS top-level) -->
+      <div id="ocr-live-wrap" class="hidden relative rounded-xl overflow-hidden bg-slate-900">
+        <video id="ocr-video" autoplay playsinline muted class="w-full h-56 object-cover"></video>
+        <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+          <div class="w-[84%] h-16 border-2 border-indigo-400 rounded-lg shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] flex items-center justify-center">
+            <span class="text-[10px] font-bold text-indigo-200 bg-slate-900/70 px-2 py-0.5 rounded">Arahkan tulisan No. SO ke dalam kotak</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2">
+        <button type="button" id="btn-ocr-capture-live" onclick="captureOcrFromLiveVideo()" class="hidden w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
+          <i data-lucide="camera" class="w-4 h-4"></i> Jepret Area Kotak &amp; Baca OCR
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-center py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl text-xs font-bold text-indigo-700 cursor-pointer">
+            <input type="file" id="ocr-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleOcrImageFile(this)">
+            Kamera HP / Foto
+          </label>
+          <label class="text-center py-2.5 px-3 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="file" id="ocr-gallery-input" accept="image/*" class="hidden" onchange="handleOcrImageFile(this)">
+            Pilih dari Galeri
+          </label>
+        </div>
+      </div>
+
+      <div id="ocr-progress-wrap" class="hidden space-y-1">
+        <div class="flex justify-between text-[11px] font-semibold text-indigo-700">
+          <span id="ocr-status-text">Memproses gambar OCR...</span>
+          <span id="ocr-progress-pct">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="ocr-progress-bar" class="h-full bg-indigo-600 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="ocr-result-wrap" class="space-y-2.5">
+        <div id="ocr-candidates-wrap" class="hidden space-y-1">
+          <div class="text-[11px] font-semibold text-slate-600">Kandidat No. SO terdeteksi (tap untuk pilih):</div>
+          <div id="ocr-candidates" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Hasil No. SO (bisa diedit manual)</label>
+          <input type="text" id="ocr-result-input" placeholder="SO-..." class="w-full px-3 py-2 text-sm font-mono font-bold border border-slate-300 rounded-xl uppercase outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div id="ocr-raw-wrap" class="hidden">
+          <details class="text-[11px] text-slate-500">
+            <summary class="cursor-pointer font-semibold">Lihat teks mentah hasil OCR</summary>
+            <pre id="ocr-raw-text" class="mt-1 p-2 bg-slate-50 border border-slate-200 rounded-lg whitespace-pre-wrap max-h-24 overflow-y-auto font-mono text-[10px]"></pre>
+          </details>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeOcrSoModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">Batal</button>
+        <button type="button" onclick="applyOcrSoValue()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold">Pakai No. SO Ini</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: GANTI PIN SENDIRI -->
   <div id="modal-change-pin" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <form id="change-pin-form" class="bg-white rounded-2xl max-w-xs w-full p-5 space-y-3.5 shadow-2xl">
@@ -1404,6 +1521,11 @@
     scannerCameras: [],
     scannerCamIdx: 0,
     scannerTarget: null, // 'transaction' | 'opname' | 'part-form'
+    scannerMultiMode: true,
+    lastScanCode: '',
+    lastScanAt: 0,
+    multiPickSet: new Set(),
+    ocrStream: null,
     autoRefreshEnabled: true,
     autoRefreshIntervalMs: 15000,
     autoRefreshTimer: null,
@@ -2207,9 +2329,9 @@
   function setTrxType(type) {
     state.trxType = type;
     const styles = {
-      OUT: { bg: 'bg-red-600', hover: 'hover:bg-red-700', title: 'Detail Pengambilan (Stock Out)', pihak: 'Nama Teknisi / Penerima *', noref: 'No. Work Order (WO)', btn: 'Simpan Transaksi Stock Out', showMesin: true, reqPihak: true },
-      IN: { bg: 'bg-emerald-600', hover: 'hover:bg-emerald-700', title: 'Detail Penerimaan (Stock In)', pihak: 'Nama Supplier / Vendor', noref: 'No. PO / Surat Jalan', btn: 'Simpan Transaksi Stock In', showMesin: false, reqPihak: false },
-      RETURN: { bg: 'bg-amber-600', hover: 'hover:bg-amber-700', title: 'Detail Pengembalian (Return)', pihak: 'Dikembalikan Oleh (Teknisi)', noref: 'No. WO Referensi', btn: 'Simpan Transaksi Return', showMesin: true, reqPihak: false }
+      OUT: { bg: 'bg-red-600', hover: 'hover:bg-red-700', title: 'Detail Pengambilan (Stock Out)', pihak: 'Nama Teknisi / Penerima *', noref: 'No. Sales Order (SO)', norefPh: 'Contoh: SO-2026-088', btn: 'Simpan Transaksi Stock Out', showMesin: true, reqPihak: true, showOcr: true },
+      IN: { bg: 'bg-emerald-600', hover: 'hover:bg-emerald-700', title: 'Detail Penerimaan (Stock In)', pihak: 'Nama Supplier / Vendor', noref: 'No. PO / Surat Jalan', norefPh: 'Contoh: PO-2026-101', btn: 'Simpan Transaksi Stock In', showMesin: false, reqPihak: false, showOcr: false },
+      RETURN: { bg: 'bg-amber-600', hover: 'hover:bg-amber-700', title: 'Detail Pengembalian (Return)', pihak: 'Dikembalikan Oleh (Teknisi)', noref: 'No. SO Referensi', norefPh: 'Contoh: SO-2026-088', btn: 'Simpan Transaksi Return', showMesin: true, reqPihak: false, showOcr: true }
     };
     const cfg = styles[type];
 
@@ -2222,6 +2344,8 @@
     document.getElementById('trx-form-title').textContent = cfg.title;
     document.getElementById('lbl-pihak').textContent = cfg.pihak;
     document.getElementById('lbl-noref').textContent = cfg.noref;
+    document.getElementById('trx-noref').placeholder = cfg.norefPh;
+    document.getElementById('btn-ocr-so').classList.toggle('hidden', !cfg.showOcr);
     document.getElementById('trx-pihak').required = cfg.reqPihak;
     document.getElementById('wrap-mesin').classList.toggle('hidden', !cfg.showMesin);
 
@@ -2364,6 +2488,9 @@
   function renderTrxCart() {
     const list = document.getElementById('trx-cart-list');
     document.getElementById('trx-cart-count').textContent = state.trxCart.length;
+    const totalUnits = state.trxCart.reduce((acc, c) => acc + Number(c.qty || 0), 0);
+    const unitsEl = document.getElementById('trx-cart-units');
+    if (unitsEl) unitsEl.textContent = totalUnits;
     if (!state.trxCart.length) {
       list.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">Belum ada barang. Scan barcode atau cari sparepart di atas.</div>';
       return;
@@ -2401,7 +2528,7 @@
     const payload = {
       tipe: state.trxType,
       pihak_terkait: document.getElementById('trx-pihak').value.trim(),
-      no_ref: document.getElementById('trx-noref').value.trim(),
+      no_ref: document.getElementById('trx-noref').value.trim().toUpperCase(),
       kode_mesin: document.getElementById('trx-mesin').value.trim(),
       catatan: document.getElementById('trx-catatan').value.trim(),
       items: state.trxCart.map(c => ({ part_id: c.part.part_id, qty: c.qty }))
@@ -3278,6 +3405,16 @@
   async function openScannerModal(target) {
     state.scannerTarget = target;
     state.scannerRunning = false;
+    state.lastScanCode = '';
+    state.lastScanAt = 0;
+    const wrapMulti = document.getElementById('wrap-multi-scan');
+    const chkMulti = document.getElementById('chk-multi-scan');
+    if (wrapMulti) {
+      wrapMulti.classList.toggle('hidden', target !== 'transaction');
+      if (chkMulti && target === 'transaction') {
+        state.scannerMultiMode = chkMulti.checked;
+      }
+    }
     document.getElementById('btn-switch-camera').classList.add('hidden');
     document.getElementById('qr-reader').innerHTML = '';
     document.getElementById('scanner-status-msg').textContent = 'Mengaktifkan kamera...';
@@ -3332,6 +3469,15 @@
       cameraIdOrConfig,
       config,
       (decodedText) => {
+        const now = Date.now();
+        if (state.scannerTarget === 'transaction' && state.scannerMultiMode) {
+          if (decodedText === state.lastScanCode && (now - state.lastScanAt) < 1800) return;
+          state.lastScanCode = decodedText;
+          state.lastScanAt = now;
+          handleScannedCodeForTrx(decodedText);
+          document.getElementById('scanner-status-msg').textContent = 'Terbaca: ' + decodedText + ' • Arahkan ke barcode berikutnya atau klik Selesai.';
+          return;
+        }
         onBarcodeDecoded(decodedText);
       },
       () => {}
@@ -3824,7 +3970,7 @@
   }
 
   function hasOpenModal_() {
-    const ids = ['modal-scanner', 'modal-part', 'modal-create-so', 'modal-so-count', 'modal-labels', 'modal-user', 'modal-party', 'modal-import-parts', 'modal-stock-card', 'modal-change-pin', 'modal-mobile-more'];
+    const ids = ['modal-scanner', 'modal-part', 'modal-create-so', 'modal-so-count', 'modal-labels', 'modal-user', 'modal-party', 'modal-import-parts', 'modal-stock-card', 'modal-multi-pick', 'modal-ocr-so', 'modal-change-pin', 'modal-mobile-more'];
     return ids.some(id => {
       const el = document.getElementById(id);
       return el && !el.classList.contains('hidden');
@@ -3872,6 +4018,309 @@
       runSilentRefresh();
     }
   });
+
+  // ==================== MULTI-PICK SPAREPART (TRANSAKSI > 1 JENIS) ====================
+  function openMultiPickPartsModal() {
+    state.multiPickSet = new Set(state.trxCart.map(c => c.part.part_id));
+    document.getElementById('mp-search').value = '';
+    const catSel = document.getElementById('mp-cat');
+    catSel.innerHTML = '<option value="">Semua Kategori</option>' +
+      (state.meta.categories || []).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    renderMultiPickList();
+    openModal('modal-multi-pick');
+    setTimeout(() => document.getElementById('mp-search').focus(), 120);
+  }
+
+  function renderMultiPickList() {
+    const box = document.getElementById('mp-list');
+    const q = document.getElementById('mp-search').value.toLowerCase().trim();
+    const cat = document.getElementById('mp-cat').value;
+
+    const list = state.parts.filter(p => {
+      if (cat && p.kategori !== cat) return false;
+      if (q) {
+        const hay = [p.part_number, p.barcode, p.nama, p.merk_tipe, p.lokasi_rak, p.kategori].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    if (!list.length) {
+      box.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Sparepart tidak ditemukan.</div>';
+    } else {
+      box.innerHTML = list.slice(0, 80).map(p => {
+        const checked = state.multiPickSet.has(p.part_id) ? 'checked' : '';
+        const stCls = p.stok <= 0 ? 'text-red-600' : (p.stok <= p.min_stock ? 'text-amber-600' : 'text-emerald-600');
+        return `
+          <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-blue-50/50 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <input type="checkbox" ${checked} onchange="toggleMultiPickItem('${p.part_id}', this.checked)" class="rounded w-4 h-4 text-blue-600">
+              <div class="min-w-0">
+                <div class="text-[11px] font-mono font-bold text-blue-600">${escapeHtml(p.part_number)} • Rak ${escapeHtml(p.lokasi_rak)}</div>
+                <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(p.nama)}</div>
+              </div>
+            </div>
+            <span class="text-xs font-bold ${stCls} shrink-0">${p.stok} ${escapeHtml(p.satuan)}</span>
+          </label>`;
+      }).join('');
+    }
+    document.getElementById('mp-selected-cnt').textContent = state.multiPickSet.size;
+  }
+
+  function toggleMultiPickItem(partId, checked) {
+    if (checked) state.multiPickSet.add(partId);
+    else state.multiPickSet.delete(partId);
+    document.getElementById('mp-selected-cnt').textContent = state.multiPickSet.size;
+  }
+
+  function applyMultiPickParts() {
+    let added = 0;
+    state.multiPickSet.forEach(pid => {
+      const part = state.parts.find(x => x.part_id === pid);
+      if (!part) return;
+      if (!state.trxCart.some(c => c.part.part_id === pid)) {
+        state.trxCart.push({ part: part, qty: 1 });
+        added++;
+      }
+    });
+    // Hapus item yang tidak dicentang jika memang di-uncheck dari modal
+    state.trxCart = state.trxCart.filter(c => state.multiPickSet.has(c.part.part_id));
+    renderTrxCart();
+    closeModal('modal-multi-pick');
+    showToast(state.trxCart.length + ' jenis sparepart siap di daftar transaksi.', 'success');
+  }
+
+  // ==================== SCAN OCR NO. SO ====================
+  async function openOcrSoModal() {
+    document.getElementById('ocr-result-input').value = document.getElementById('trx-noref').value || '';
+    document.getElementById('ocr-candidates-wrap').classList.add('hidden');
+    document.getElementById('ocr-candidates').innerHTML = '';
+    document.getElementById('ocr-raw-wrap').classList.add('hidden');
+    document.getElementById('ocr-progress-wrap').classList.add('hidden');
+    document.getElementById('ocr-live-wrap').classList.add('hidden');
+    document.getElementById('btn-ocr-capture-live').classList.add('hidden');
+
+    openModal('modal-ocr-so');
+
+    // Coba nyalakan live camera preview jika didukung (otomatis jalan di GitHub Pages / HTTPS top-level; di GAS iframe fallback ke tombol Kamera HP)
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        state.ocrStream = stream;
+        const video = document.getElementById('ocr-video');
+        video.srcObject = stream;
+        await video.play();
+        document.getElementById('ocr-live-wrap').classList.remove('hidden');
+        document.getElementById('btn-ocr-capture-live').classList.remove('hidden');
+      } catch (e) {
+        // Di iframe GAS, user tetap bisa klik "Kamera HP / Foto" atau "Pilih dari Galeri"
+      }
+    }
+  }
+
+  function closeOcrSoModal() {
+    if (state.ocrStream) {
+      try {
+        state.ocrStream.getTracks().forEach(t => t.stop());
+      } catch (e) {}
+      state.ocrStream = null;
+    }
+    const video = document.getElementById('ocr-video');
+    if (video) video.srcObject = null;
+    closeModal('modal-ocr-so');
+  }
+
+  async function captureOcrFromLiveVideo() {
+    const video = document.getElementById('ocr-video');
+    if (!video || !video.videoWidth) {
+      showToast('Kamera belum siap.', 'warning');
+      return;
+    }
+    // Crop area kotak panduan di tengah (84% lebar x 36% tinggi video) agar OCR cepat & akurat
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const cropW = Math.round(vw * 0.84);
+    const cropH = Math.round(vh * 0.36);
+    const cropX = Math.round((vw - cropW) / 2);
+    const cropY = Math.round((vh - cropH) / 2);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = cropW;
+    canvas.height = cropH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+    await runOcrOnCanvas_(canvas);
+  }
+
+  function handleOcrImageFile(input) {
+    if (!input.files || !input.files.length) return;
+    const file = input.files[0];
+    input.value = '';
+
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 1400;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      await runOcrOnCanvas_(canvas);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast('Gagal membaca file gambar.', 'error');
+    };
+    img.src = url;
+  }
+
+  function preprocessOcrCanvas_(srcCanvas) {
+    // Tingkatkan kontras grayscale agar teks cetak SO lebih mudah terbaca oleh Tesseract
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(srcCanvas, 0, 0);
+    try {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const contrast = 1.45;
+      const intercept = 128 * (1 - contrast);
+      for (let i = 0; i < d.length; i += 4) {
+        let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        gray = Math.max(0, Math.min(255, gray * contrast + intercept));
+        d[i] = d[i + 1] = d[i + 2] = gray;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    } catch (e) {}
+    return out;
+  }
+
+  async function runOcrOnCanvas_(canvas) {
+    if (typeof Tesseract === 'undefined') {
+      showToast('Library OCR (Tesseract.js) belum termuat. Periksa koneksi internet & refresh.', 'error');
+      return;
+    }
+
+    const progWrap = document.getElementById('ocr-progress-wrap');
+    const progBar = document.getElementById('ocr-progress-bar');
+    const progPct = document.getElementById('ocr-progress-pct');
+    const statusEl = document.getElementById('ocr-status-text');
+
+    progWrap.classList.remove('hidden');
+    progBar.style.width = '5%';
+    progPct.textContent = '5%';
+    statusEl.textContent = 'Menyiapkan mesin OCR...';
+
+    try {
+      const processed = preprocessOcrCanvas_(canvas);
+      const res = await Tesseract.recognize(processed, 'eng', {
+        logger: (m) => {
+          if (m && typeof m.progress === 'number') {
+            const pct = Math.min(100, Math.max(5, Math.round(m.progress * 100)));
+            progBar.style.width = pct + '%';
+            progPct.textContent = pct + '%';
+            if (m.status === 'recognizing text') {
+              statusEl.textContent = 'Membaca teks No. SO...';
+            }
+          }
+        }
+      });
+
+      const rawText = (res && res.data && res.data.text) ? res.data.text.trim() : '';
+      document.getElementById('ocr-raw-text').textContent = rawText || '(Tidak ada teks terbaca)';
+      document.getElementById('ocr-raw-wrap').classList.remove('hidden');
+
+      const candidates = extractSoCandidates_(rawText);
+      const candWrap = document.getElementById('ocr-candidates-wrap');
+      const candBox = document.getElementById('ocr-candidates');
+
+      if (candidates.length) {
+        candBox.innerHTML = candidates.map(c => `
+          <button type="button" onclick="selectOcrCandidate('${escapeHtml(c)}')" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg font-mono text-xs font-bold">
+            ${escapeHtml(c)}
+          </button>`).join('');
+        candWrap.classList.remove('hidden');
+        document.getElementById('ocr-result-input').value = candidates[0];
+        playBeep();
+        showToast('No. SO terdeteksi: ' + candidates[0], 'success');
+      } else {
+        candWrap.classList.add('hidden');
+        if (rawText) {
+          const fallbackLine = rawText.split(/\r?\n/).map(s => s.trim()).filter(Boolean)[0] || '';
+          document.getElementById('ocr-result-input').value = fallbackLine.toUpperCase().slice(0, 40);
+          showToast('Teks terbaca, silakan periksa atau rapikan No. SO di bawah.', 'info');
+        } else {
+          showToast('Teks tidak terbaca jelas. Coba lebih dekat / pencahayaan lebih terang.', 'warning');
+        }
+      }
+    } catch (err) {
+      showToast('Gagal OCR: ' + (err.message || err), 'error');
+    } finally {
+      progWrap.classList.add('hidden');
+    }
+  }
+
+  function extractSoCandidates_(text) {
+    if (!text) return [];
+    const upper = text.toUpperCase();
+    const found = [];
+    const pushUnique = (val) => {
+      const clean = String(val || '').replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, '');
+      if (clean.length >= 3 && found.indexOf(clean) === -1) {
+        found.push(clean);
+      }
+    };
+
+    // 1. Pola eksplisit diawali SO- / SO/ / SO diikuti angka
+    const p1 = upper.match(/\bSO[\-\/]?\s?[0-9][A-Z0-9\-\/]{1,24}/g) || [];
+    p1.forEach(m => pushUnique(m.replace(/\s+/g, '')));
+
+    // 2. Pola setelah label "NO. SO" / "NO SO" / "SALES ORDER"
+    const r2 = /(?:NO\.?\s*SO|SALES\s*ORDER)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-\/]{2,24})/g;
+    let m2;
+    while ((m2 = r2.exec(upper)) !== null) {
+      pushUnique(m2[1]);
+    }
+
+    // 3. Token kode alfanumerik yang mengandung angka & pemisah (- atau /)
+    const p3 = upper.match(/\b[A-Z0-9]{2,6}[\-\/][A-Z0-9\-\/]{2,20}\b/g) || [];
+    p3.forEach(t => {
+      if (/\d/.test(t)) pushUnique(t);
+    });
+
+    return found.slice(0, 6);
+  }
+
+  function selectOcrCandidate(val) {
+    document.getElementById('ocr-result-input').value = val;
+  }
+
+  function applyOcrSoValue() {
+    const val = document.getElementById('ocr-result-input').value.trim().toUpperCase();
+    if (!val) {
+      showToast('No. SO masih kosong.', 'warning');
+      return;
+    }
+    document.getElementById('trx-noref').value = val;
+    closeOcrSoModal();
+    showToast('No. SO terisi: ' + val, 'success');
+  }
 </script>
 
 </body>
