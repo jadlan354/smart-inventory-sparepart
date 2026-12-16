@@ -1037,6 +1037,7 @@
             <input type="number" id="part-umur" min="0" step="1" placeholder="Misal: 180, 365" class="w-full pl-3 pr-12 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">Hari</span>
           </div>
+          <p class="text-[10px] text-slate-400 mt-0.5">Bertambah otomatis +1/hari sejak di-input/import (kosong = mulai 0).</p>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
@@ -2954,37 +2955,6 @@
     }
   }
 
-  async function deleteOpnameSessionById_(soId, namaSesi, fromDetail) {
-    const label = namaSesi ? `"${namaSesi}"` : soId;
-    if (!confirm(`Hapus sesi audit ${label} beserta seluruh data hitungannya?\n\nTindakan ini tidak dapat dibatalkan dan tidak mengubah stok master.`)) return;
-    try {
-      showLoader('Menghapus sesi audit...');
-      await gasCall('apiDeleteOpnameSession', [soId]);
-      showToast('Sesi audit berhasil dihapus');
-      if (fromDetail) {
-        closeOpnameDetail();
-      } else {
-        loadOpnameSessions();
-      }
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      hideLoader();
-    }
-  }
-
-  function handleDeleteOpname() {
-    if (!state.activeOpname || !state.activeOpname.session) return;
-    const s = state.activeOpname.session;
-    deleteOpnameSessionById_(s.so_id, s.nama_sesi, true);
-  }
-
-  function handleDeleteOpnameFromCard(ev, soId) {
-    if (ev && ev.stopPropagation) ev.stopPropagation();
-    const s = (state.opnameSessions || []).find(item => item.so_id === soId);
-    deleteOpnameSessionById_(soId, s ? s.nama_sesi : '', false);
-  }
-
   async function handleReopenOpname() {
     showLoader('Membuka kembali sesi...');
     try {
@@ -2997,37 +2967,6 @@
     } finally {
       hideLoader();
     }
-  }
-
-  async function deleteOpnameSessionById_(soId, namaSesi, fromDetail) {
-    const label = namaSesi ? `"${namaSesi}"` : soId;
-    if (!confirm(`Hapus sesi audit ${label} beserta seluruh data hitungannya?\n\nTindakan ini tidak dapat dibatalkan dan tidak mengubah stok master.`)) return;
-    try {
-      showLoader('Menghapus sesi audit...');
-      await gasCall('apiDeleteOpnameSession', [soId]);
-      showToast('Sesi audit berhasil dihapus');
-      if (fromDetail) {
-        closeOpnameDetail();
-      } else {
-        loadOpnameSessions();
-      }
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      hideLoader();
-    }
-  }
-
-  function handleDeleteOpname() {
-    if (!state.activeOpname || !state.activeOpname.session) return;
-    const s = state.activeOpname.session;
-    deleteOpnameSessionById_(s.so_id, s.nama_sesi, true);
-  }
-
-  function handleDeleteOpnameFromCard(ev, soId) {
-    if (ev && ev.stopPropagation) ev.stopPropagation();
-    const s = (state.opnameSessions || []).find(item => item.so_id === soId);
-    deleteOpnameSessionById_(soId, s ? s.nama_sesi : '', false);
   }
 
   async function handleApproveOpname() {
@@ -3049,15 +2988,15 @@
   async function deleteOpnameSessionById_(soId, namaSesi, fromDetail) {
     const label = namaSesi ? `"${namaSesi}"` : soId;
     if (!confirm(`Hapus sesi audit ${label} beserta seluruh data hitungannya?\n\nTindakan ini tidak dapat dibatalkan dan tidak mengubah stok master.`)) return;
+    showLoader('Menghapus sesi audit...');
     try {
-      showLoader('Menghapus sesi audit...');
-      await gasCall('apiDeleteOpnameSession', [soId]);
-      showToast('Sesi audit berhasil dihapus');
+      const res = await callApi('apiDeleteOpnameSession', state.token, soId);
+      if (!res.ok) throw new Error(res.error);
+      showToast(res.message || 'Sesi audit berhasil dihapus', 'success');
       if (fromDetail) {
         closeOpnameDetail();
-      } else {
-        loadOpnameSessions();
       }
+      await loadOpnameSessions();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
