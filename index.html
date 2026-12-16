@@ -407,7 +407,7 @@
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h3 class="text-sm font-bold text-slate-800">Analitik Pergerakan (90 Hari) &amp; Saran Reorder</h3>
+                <h3 id="analytics-title" class="text-sm font-bold text-slate-800">Analitik Pergerakan (90 Hari) &amp; Saran Reorder</h3>
                 <p id="analytics-subtitle" class="text-xs text-slate-500">Klasifikasi otomatis Fast-Moving, Slow-Moving, dan Dead Stock</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
@@ -424,7 +424,7 @@
                     <th class="px-3 py-2.5">Sparepart</th>
                     <th class="px-3 py-2.5">Rak</th>
                     <th class="px-3 py-2.5 text-center">Stok / Min</th>
-                    <th class="px-3 py-2.5 text-center">Keluar (90h)</th>
+                    <th id="analytics-col-out" class="px-3 py-2.5 text-center">Keluar (90h)</th>
                     <th class="px-3 py-2.5 text-center">Est. Habis</th>
                     <th class="px-3 py-2.5 text-center">Kelas</th>
                     <th class="px-3 py-2.5 text-center">Saran PO</th>
@@ -836,13 +836,18 @@
                   <input type="number" id="set-alert-hour" min="0" max="23" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none">
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Dead Stock (Hari)</label>
                   <input type="number" id="set-dead-days" min="1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none">
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Min. Trx Fast-Moving (90h)</label>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Periode Analisis (Hari)</label>
+                  <input type="number" id="set-analysis-days" min="1" placeholder="90" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none">
+                  <p class="text-[10px] text-slate-400 mt-1">Patokan Est. Habis &amp; Fast-Moving</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Min. Trx Fast-Moving</label>
                   <input type="number" id="set-fast-th" min="1" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl outline-none">
                 </div>
               </div>
@@ -1950,9 +1955,14 @@
       document.getElementById('cnt-dead').textContent = res.movement_summary.DEAD;
 
       const cfg = res.analytics_config || {};
+      const winDays = cfg.analysis_window_days || 90;
+      const titleEl = document.getElementById('analytics-title');
+      if (titleEl) titleEl.textContent = 'Analitik Pergerakan (' + winDays + ' Hari) & Saran Reorder';
+      const colOutEl = document.getElementById('analytics-col-out');
+      if (colOutEl) colOutEl.textContent = 'Keluar (' + winDays + 'h)';
       const subEl = document.getElementById('analytics-subtitle');
       if (subEl && cfg.dead_stock_days) {
-        subEl.textContent = 'Fast: ≥ ' + (cfg.fast_moving_threshold || 5) + 'x keluar/90h • Dead Stock: stok > 0 & ≥ ' + cfg.dead_stock_days + ' hari tanpa keluar / umur ≥ ' + cfg.dead_stock_days + ' hari';
+        subEl.textContent = 'Fast: ≥ ' + (cfg.fast_moving_threshold || 5) + 'x keluar/' + winDays + 'h • Dead Stock: stok > 0 & ≥ ' + cfg.dead_stock_days + ' hari tanpa keluar / umur ≥ ' + cfg.dead_stock_days + ' hari';
       }
 
       renderChart(res.chart);
@@ -3150,6 +3160,7 @@
         document.getElementById('set-alert-enabled').value = (String(s.alert_enabled).toUpperCase() === 'TRUE') ? 'TRUE' : 'FALSE';
         document.getElementById('set-alert-hour').value = s.alert_hour || '7';
         document.getElementById('set-dead-days').value = s.dead_stock_days || '60';
+        document.getElementById('set-analysis-days').value = s.analysis_window_days || '90';
         document.getElementById('set-fast-th').value = s.fast_moving_threshold || '5';
         state.companyLogo = s.company_logo || '';
         state.draftLogo = state.companyLogo;
@@ -3372,6 +3383,7 @@
       alert_enabled: document.getElementById('set-alert-enabled').value,
       alert_hour: document.getElementById('set-alert-hour').value,
       dead_stock_days: document.getElementById('set-dead-days').value,
+      analysis_window_days: document.getElementById('set-analysis-days').value,
       fast_moving_threshold: document.getElementById('set-fast-th').value
     };
     showLoader('Menyimpan pengaturan...');
